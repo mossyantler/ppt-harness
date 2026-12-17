@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "approval.schema.json",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "deckId",
+    "approvalId",
+    "revision",
+    "scope",
+    "hash",
+    "hashes",
+    "approvedAt",
+    "method",
+    "spec"
+  ],
+  "properties": {
+    "schemaVersion": {"const":"1.0"},
+    "deckId": {"type":"string","pattern":"\\S"},
+    "approvalId": {"type":"string","pattern":"\\S"},
+    "revision": {"type":"integer","minimum":0},
+    "scope": {
+      "type": "array",
+      "items": {"type":"string","pattern":"\\S"},
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "hash": {"type":"string","pattern":"^[a-fA-F0-9]{64}$"},
+    "hashes": {
+      "type": "object",
+      "additionalProperties": {"type":"string","pattern":"^[a-fA-F0-9]{64}$"}
+    },
+    "approvedAt": {"type":"string","format":"date-time"},
+    "method": {"type":"string","pattern":"\\S"},
+    "spec": {"$ref":"deck.schema.json"}
+  },
+  "additionalProperties": false
+}

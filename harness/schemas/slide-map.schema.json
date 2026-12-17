@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "slide-map.schema.json",
+  "type": "object",
+  "required": ["schemaVersion","deckId","slides"],
+  "properties": {
+    "schemaVersion": {"const":"1.0"},
+    "deckId": {"type":"string","pattern":"\\S"},
+    "slides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["slideId","component","source"],
+        "properties": {
+          "slideId": {"type":"string","pattern":"\\S"},
+          "component": {"type":"string","pattern":"\\S"},
+          "source": {"type":"string","pattern":"\\S"}
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "additionalProperties": false
+}

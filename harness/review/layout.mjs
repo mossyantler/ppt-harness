@@ -49,7 +49,7 @@ export function writeReview(layout, hash, output = resolve(root, '.artifacts', l
     .replace(/^@font-face.*FONTDATA.*$/m, line=>existsSync(font)?line:'');
   const values = {
     FONTDATA: existsSync(font)?readFileSync(font).toString('base64'):'',
-    SEEDDATA: JSON.stringify({ ...data, pages: identify(layout, hash), i: 1, version: hash, reviewHash: hash }),
+    SEEDDATA: JSON.stringify({ ...data, pages: identify(layout, hash), i: layout.generic || layout.pages.length === 1 ? 0 : 1, version: hash, reviewHash: hash }),
     ASSETDATA: JSON.stringify(assets),
   };
   const html = template.replace(/FONTDATA|SEEDDATA|ASSETDATA/g, key => values[key].replaceAll('<', '\\u003c'));

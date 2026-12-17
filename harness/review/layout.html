@@ -137,11 +137,16 @@ nav{padding-bottom:4px}
 <label for="note">검토 메모 · 발표 화면에 표시되지 않음</label>
 <textarea id="note" rows="2">
 </textarea>
+<div id="speaker" hidden>
+<label for="notes">발표자 노트</label>
+<textarea id="notes" rows="3"></textarea>
+</div>
+<p class="hint" id="limited" hidden>복합 배치의 본문과 그림은 원본에 보존됩니다. 제목과 메모, 발표자 노트만 편집할 수 있습니다.</p>
 <details>
 <summary>공통 정보와 편집 방법</summary>
 <label for="week">주차와 발표일</label>
 <input id="week">
-<p class="hint">수정 사항은 이 브라우저에 저장됩니다. 편집본 HTML은 그림을 포함해 다시 편집할 수 있고, 기획안은 검토 메모와 제외한 장을 담은 JSON입니다. 다음 작업에 반영하려면 기획안을 대화에 첨부하세요. 표지와 활동 요약은 1·2장에 고정됩니다. 저장해도 승인 상태는 바뀌지 않습니다.</p>
+<p class="hint">수정 사항은 이 브라우저에 저장됩니다. 편집본 HTML은 그림을 포함해 다시 편집할 수 있고, 기획안은 검토 메모와 제외한 장을 담은 JSON입니다. 다음 작업에 반영하려면 기획안을 대화에 첨부하세요. <span id="fixed">표지와 활동 요약은 1·2장에 고정됩니다.</span> 저장해도 승인 상태는 바뀌지 않습니다.</p>
 <button id="reset">이 파일을 처음 열었을 때로 복원</button>
 </details>
 </aside>
@@ -161,7 +166,7 @@ nav{padding-bottom:4px}
 <div id="paper">
 <article id="slide">
 <div class="row">
-<b>Flow Physics & Informatics Lab</b>
+<b id="brand">Flow Physics & Informatics Lab</b>
 <span id="date">
 </span>
 </div>
@@ -185,7 +190,7 @@ nav{padding-bottom:4px}
 </article>
 </div>
 <div class="row">
-<small>16:9 · Weekly · 배치 시안</small>
+<small id="format">16:9 · Weekly · 배치 시안</small>
 <span class="push" id="warn">
 </span>
 </div>
@@ -199,8 +204,10 @@ nav{padding-bottom:4px}
 </section>
 </main>
 <script type="application/json" id="seed">SEEDDATA</script>
+<script type="application/json" id="assets">ASSETDATA</script>
 <script>
-const $=id=>document.getElementById(id), assets=ASSETDATA;
+const $=id=>document.getElementById(id), assets=JSON.parse($('assets').textContent);
+const source=document.documentElement.outerHTML.replace($('seed').outerHTML,()=>'<script type="application/json" id="seed">SEED'+'DATA</scr'+'ipt>');
 const seed=JSON.parse($('seed').textContent),key='demo-'+seed.version+location.pathname;
 $('tag').textContent=seed.deck;
 for(const link of seed.links??[]){
@@ -213,9 +220,31 @@ document.title=seed.deck+' · 발표 배치 검토';
 let d=structuredClone(seed);
 try{
  const saved=JSON.parse(localStorage.getItem(key));
- if(saved?.reviewHash===seed.reviewHash&&saved.pages.every(p=>p.slideId))d=saved;
+ if(saved?.reviewHash===seed.reviewHash&&saved.pages?.[saved.i]&&saved.pages.every(p=>p.slideId))d=saved;
 }catch{}
 const current=()=>d.pages[d.i],fields=['title','intro','lines','mode','fig','ratio','note'];
+const generic=seed.generic===true;
+if(generic){
+ fields.push('notes');
+ $('speaker').hidden=false;
+ $('fixed').hidden=true;
+ document.querySelector('label[for=week]').textContent='발표 제목';
+ $('brand').textContent=seed.deck;
+ $('pic').alt='그림';
+ $('lines').onkeydown=e=>{
+   if(e.key==='Tab'&&!e.shiftKey&&current().mode==='table'){
+     e.preventDefault();
+     const field=e.target;
+     field.setRangeText('\t',field.selectionStart,field.selectionEnd,'end');
+     field.oninput();
+   }
+ };
+ $('format').textContent='16:9 · 배치 시안';
+ $('ratio').min=0;
+ $('ratio').max=100;
+ $('ratio').step='0.1';
+ $('mode').add(new Option('사용자 정의','custom'));
+}
 for(const option of $('mode').options){
  if(['left','right','wide'].includes(option.value)&&!Object.keys(assets).length) option.disabled=true;
 }
@@ -229,7 +258,7 @@ function load(){
 const p=current();
 const choices=$('choices');
 choices.replaceChildren();
-choices.hidden=!p.options?.length;
+choices.hidden=!!p.locked||!p.options?.length;
 for(const opt of p.options??[]){
  const b=document.createElement('button');
  b.textContent=opt.label;
@@ -250,6 +279,11 @@ $('pick').add(new Option((i+1)+'. '+s.title,i))});
 $('pick').value=d.i;
 $('up').disabled=$('prev').disabled=!d.i;
 $('down').disabled=$('next').disabled=d.i===d.pages.length-1;
+if(generic){
+ $('limited').hidden=!p.locked;
+ for(const field of ['mode','intro','lines','ratio','fig'])$(field).disabled=!!p.locked;
+ $('mode').querySelector('[value=custom]').disabled=true;
+}else{
 $('inc').disabled=d.i<2;
 $('up').disabled=d.i<3;
 $('down').disabled=d.i<2||d.i===d.pages.length-1;
@@ -258,6 +292,7 @@ for(const option of $('mode').options){
  if(['table','comparison'].includes(option.value))option.disabled=d.i<2;
 }
 $('mode').disabled=d.i===0;
+}
 $('tabs').children[d.i].scrollIntoView({block:'nearest',inline:'nearest'});
 render()
 }
@@ -324,6 +359,10 @@ $('warn').textContent=['slide','text','body','heading'].some(x=>$(x).scrollHeigh
 new ResizeObserver(fit).observe($('paper'));
 document.fonts.ready.then(fit);
 fields.forEach(x=>$(x).oninput=()=>{current()[x]=$(x).value;
+if(generic&&x==='title'){
+ current().short=current().title.slice(0,9);
+ $('tabs').children[d.i].textContent=(d.i+1)+' '+current().short;
+}
 render();
 save()});
 $('week').oninput=()=>{d.week=$('week').value;
@@ -336,8 +375,8 @@ $('pick').onchange=()=>go(+$('pick').value);
 for(const [id,n] of [['prev',-1],['next',1],['up',-1],['down',1]])$(id).onclick=()=>{const i=d.i+n;
 if(['up','down'].includes(id))d.pages.splice(i,0,...d.pages.splice(d.i,1));
 go(i)};
-$('add').onclick=()=>{const at=Math.max(2,d.i+1);
-d.pages.splice(at,0,{...current(),slideId:crypto.randomUUID(),options:undefined,paper:undefined,id:'-',short:'새 장',title:'새 장',intro:'',lines:'',note:'',inc:true,mode:'text'});
+$('add').onclick=()=>{const at=generic?d.i+1:Math.max(2,d.i+1);
+d.pages.splice(at,0,{...(generic?{notes:'',fig:Object.keys(assets)[0]??'',ratio:65}:current()),slideId:crypto.randomUUID(),options:undefined,paper:undefined,id:'-',short:'새 장',title:'새 장',intro:'',lines:'',note:'',inc:true,mode:'text'});
 go(at)};
 $('reset').onclick=()=>{if(confirm('이 파일의 초기 상태로 복원할까요?')){d=structuredClone(seed);
 go(d.i)}};
@@ -348,8 +387,7 @@ a.click();
 setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 $('json').onclick=()=>download('기획안.json',JSON.stringify(d,null,2),'application/json');
 $('html').onclick=()=>{const raw=JSON.stringify({...d,version:Date.now()}).replaceAll('<','\\u003c');
-download('배치검토.html','<!doctype html>'+source.replace('SEED'+'DATA',()=>raw),'text/html')};
-const source=document.documentElement.outerHTML.replace($('seed').outerHTML,()=>'<script type="application/json" id="seed">SEED'+'DATA</scr'+'ipt>');
+download('배치검토.html','<!doctype html>'+source.replace('id="seed">SEED'+'DATA',()=>'id="seed">'+raw),'text/html')};
 load()
 </script>
 </html>

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "1.0",
+  "defaultProfile": "generic",
+  "paths": {"slides":"slides","sources":"sources","output":"output","artifacts":".artifacts"},
+  "renderer": {"name":"open-slide"},
+  "preview": {"provider":"presenton","enabled":false},
+  "validation": {"defaultMode":"draft"},
+  "exclude": {}
+}

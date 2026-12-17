@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 const allowed = new Set([
   '.git', '.gitignore', 'agents.md', 'architecture.md', 'claude.md', 'design.md', 'readme.md',
-  'package.json', 'package-lock.json', 'open-slide.config.ts', 'tsconfig.json',
+  'harness.config.json', 'package.json', 'package-lock.json', 'open-slide.config.ts', 'tsconfig.json',
   'netlify.toml', 'vercel.json',
 ]);
 

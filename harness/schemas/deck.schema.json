@@ -1,0 +1,217 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "deck.schema.json",
+  "type": "object",
+  "required": ["schemaVersion","deckId","profile","title","slides","assets"],
+  "properties": {
+    "schemaVersion": {"const":"1.0"},
+    "deckId": {"type":"string","pattern":"\\S"},
+    "profile": {"type":"string","pattern":"\\S"},
+    "title": {"type":"string","pattern":"\\S"},
+    "slides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id","role","title","layout","blocks"],
+        "properties": {
+          "id": {"type":"string","pattern":"\\S"},
+          "role": {"type":"string","pattern":"\\S"},
+          "title": {"type":"string","pattern":"\\S"},
+          "layout": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": {"enum":["text","cover","split","wide","table","comparison","custom"]},
+              "direction": {"enum":["left","right"]},
+              "ratio": {"type":"number","minimum":0,"maximum":1}
+            },
+            "additionalProperties": false
+          },
+          "blocks": {"type":"array","items":{"$ref":"#/definitions/block"}},
+          "notes": {"type":"string"},
+          "reviewNote": {"type":"string"},
+          "references": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {"type":"string","pattern":"\\S"},
+                {
+                  "type": "object",
+                  "required": ["name","source","refs"],
+                  "properties": {
+                    "name": {"type":"string","pattern":"\\S"},
+                    "source": {"type":"string","pattern":"\\S"},
+                    "refs": {"type":"array","items":{"type":"object"}}
+                  }
+                }
+              ]
+            }
+          },
+          "activityIds": {"type":"array","items":{"type":"string","pattern":"\\S"}}
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id","path","sha256"],
+        "properties": {
+          "id": {"type":"string","pattern":"\\S"},
+          "path": {"type":"string","pattern":"\\S"},
+          "sha256": {"type":"string","pattern":"^[a-fA-F0-9]{64}$"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "language": {"type":"string","pattern":"\\S"},
+    "designSystem": {
+      "type": "object",
+      "required": ["id","version"],
+      "properties": {
+        "id": {"type":"string","pattern":"\\S"},
+        "version": {"type":"string","pattern":"\\S"}
+      },
+      "additionalProperties": false
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {"type":"string","pattern":"\\S"},
+          {
+            "type": "object",
+            "required": ["id"],
+            "properties": {"id":{"type":"string","pattern":"\\S"}},
+            "additionalProperties": true
+          }
+        ]
+      }
+    },
+    "revision": {"type":"integer","minimum":0},
+    "sourceHash": {"type":"string","pattern":"^[a-fA-F0-9]{64}$"},
+    "week": {"type":"string"}
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "block": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["id","type","content"],
+          "properties": {
+            "id": {"type":"string","pattern":"\\S"},
+            "type": {"const":"text"},
+            "content": {"type":"string"},
+            "intro": {"type":"string"},
+            "emphasis": {"type":"array","items":{"type":"string"}}
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["id","type","items"],
+          "properties": {
+            "id": {"type":"string","pattern":"\\S"},
+            "type": {"const":"list"},
+            "items": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {"type":"string"},
+                  {
+                    "type": "object",
+                    "required": ["content"],
+                    "properties": {"content":{"type":"string"},"level":{"type":"integer","minimum":0}},
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 1
+            },
+            "ordered": {"type":"boolean"}
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["id","type","assetId"],
+          "properties": {
+            "id": {"type":"string","pattern":"\\S"},
+            "type": {"const":"figure"},
+            "assetId": {"type":"string","pattern":"\\S"},
+            "caption": {"type":"string"},
+            "source": {"type":"string"},
+            "alt": {"type":"string"}
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["id","type","rows"],
+          "properties": {
+            "id": {"type":"string","pattern":"\\S"},
+            "type": {"const":"table"},
+            "rows": {
+              "type": "array",
+              "items": {"type":"array","items":{"type":"string"},"minItems":1},
+              "minItems": 1
+            },
+            "columns": {"type":"array","items":{"type":"string"}},
+            "unit": {"type":"string"},
+            "caption": {"type":"string"}
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["id","type","latex"],
+          "properties": {
+            "id": {"type":"string","pattern":"\\S"},
+            "type": {"const":"equation"},
+            "latex": {"type":"string","pattern":"\\S"}
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["id","type","data"],
+          "properties": {
+            "id": {"type":"string","pattern":"\\S"},
+            "type": {"const":"chart"},
+            "data": {"type":["array","object"]},
+            "axes": {"type":"object"},
+            "legend": {"type":["object","boolean","array"]},
+            "chartType": {"type":"string","pattern":"\\S"}
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["id","type","referenceId"],
+          "properties": {
+            "id": {"type":"string","pattern":"\\S"},
+            "type": {"const":"citation"},
+            "referenceId": {"type":"string","pattern":"\\S"},
+            "page": {"type":["string","integer"]},
+            "link": {"type":"string","pattern":"\\S"}
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["id","type","component"],
+          "properties": {
+            "id": {"type":"string","pattern":"\\S"},
+            "type": {"const":"custom"},
+            "component": {"type":"string","pattern":"\\S"},
+            "props": {"type":"object"}
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}
