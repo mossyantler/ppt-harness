@@ -4,14 +4,14 @@ import { resolve, join } from 'node:path'
 import { withBrowser } from './browser.mjs'
 import { inspect, check, annotate } from './checks.mjs'
 
-export async function render(id,outDir) {
+export async function render(id,outDir,{profile=id.startsWith('weekly-')?'weekly':'generic'}={}) {
   const issues = [], pages = []
   if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw Error('잘못된 덱 ID')
   const out=resolve(outDir)
   for (const dir of ['screenshots','annotations']) await mkdir(join(out,dir),{recursive:true})
   try {
     const version=JSON.parse(await readFile('node_modules/@open-slide/core/package.json','utf8')).version
-    const legacyCount=version.startsWith('2.0.')?checkDeck(id).count:0
+    const legacyCount=version.startsWith('2.0.')?checkDeck(id,{profile}).count:0
     await withBrowser(out,async (browser,origin)=>{
       let total=1
       for (let page=1;page<=total;page++) {
@@ -20,13 +20,13 @@ export async function render(id,outDir) {
         if (page===1) total=Number(state.osdPreviewTotal)
         if (!Number.isInteger(total) || total!==Number(state.osdPreviewTotal) || Number(state.osdPreviewPage)!==page)
           throw Error('페이지 번호 또는 장수 불일치')
-        const {text,boxes,fonts}=await browser.evaluate('('+inspect+')()')
+        const {boxes,fonts,...evidence}=await browser.evaluate('('+inspect+')()')
         const file=String(page).padStart(3,'0')+'.png'
         const image='screenshots/'+file
         await writeFile(join(out,image),await browser.screenshot())
-        pages.push({text,image})
+        pages.push({...evidence,image})
         if (fonts.length) issues.push({page,level:'WARNING',code:'font-load',message:fonts.join(', ')+' 로드 실패'})
-        const findings=check(boxes,id.startsWith('weekly-'))
+        const findings=check(boxes,profile==='weekly')
         if (findings.length) {
           pages.at(-1).annotation='annotations/'+file
           findings.forEach(({box,message,...issue},i)=>issues.push({...issue,page,message:'#'+(i+1)+' '+message+' · annotations/'+file}))

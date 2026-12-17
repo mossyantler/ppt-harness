@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareLayout, writeReview } from '../review/layout.mjs';
@@ -22,11 +21,11 @@ export function parse(text) {
   return { fields, body: match[2].trim() };
 }
 
-export function inspectBrief(id, activityText, briefText, review = false, source, records) {
+export function inspectBrief(id, activityText, briefText, review = false, source, records, allowDraft = false) {
   const activity = parse(activityText);
   const { fields: b, body } = parse(briefText);
   requireValue(b.deck_id === id, '기획과 덱 ID가 다릅니다.');
-  requireValue(b.status === 'confirmed', '사용자에게 발표 내용을 확인받으세요.');
+  requireValue(b.status === 'confirmed' || (review && allowDraft && b.status === 'draft'), '사용자에게 발표 내용을 확인받으세요.');
   const ids = [...activity.body.matchAll(/^## (A\d{2,})\.\s+\S/gm)].map(m => m[1]);
   requireValue(ids.length && new Set(ids).size === ids.length, '활동 ID 누락 또는 중복을 확인하세요.');
   for (const key of ['emphasize', 'summarize', 'exclude']) {
@@ -109,9 +108,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exitCode = 2;
   } else {
     try {
-      const read = name => readFileSync(new URL('../../sources/' + id + '/' + name + '.md', import.meta.url), 'utf8');
-      const { hash, layout } = inspectBrief(id, read('activity'), read('brief'), args.length > 0);
-      if (args.length) console.log(writeReview(layout, hash));
+      const {readPlan}=await import('../planning/service.mjs');
+      const {approval}=await import('../approval/records.mjs');
+      const plan=readPlan(id,undefined,'weekly');
+      const {hash,layout}=plan;
+      if(args.length)console.log(writeReview(layout,hash,plan.out));
+      else if(!approval(plan).approved)throw Error('사용자에게 배치를 확인받으세요.');
       console.log(args.length ? '배치 검토 대기 · 제작 보류 ' + hash : '발표 기획 및 배치 승인 기록 검사 통과');
     } catch (error) {
       console.error(error.message);

@@ -7,7 +7,7 @@ export function report(out,data){
   const {id,issues,pages,count,full}=data;
   const tally=Object.fromEntries(['ERROR','SKIPPED','WARNING','REVIEW','PASS'].map(k=>[k,issues.filter(x=>x.level===k).length]));
   json(resolve(out,'report.json'),{...data,tally});
-  const rows=list=>list.map(x=>'<li><b class="'+esc(x.level)+'">'+esc(x.level)+'</b> <small>'+esc(x.code)+'</small> '+esc(x.message)+'</li>').join('');
+  const rows=list=>list.map(x=>'<li><b class="'+esc(x.level)+'">'+esc(x.level)+'</b> <small>'+esc(x.code)+'</small> '+esc(x.message)+' '+esc(x.file)+(x.line?' L'+esc(x.line):'')+'</li>').join('');
   const picture=(file,label)=>file?'<a href="'+esc(file)+'"><img loading="lazy" alt="'+esc(label)+'" src="'+esc(file)+'"></a>':'';
   const cards=Array.from({length:count},(_,i)=>{
     const p=pages[i]??{}, list=issues.filter(x=>x.page===i+1);
@@ -21,7 +21,7 @@ export function report(out,data){
   main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:16px;margin-top:20px}
   h2{margin:0 0 12px}li{margin:7px 0;overflow-wrap:anywhere}ul{padding-left:20px}img{width:100%}small{color:#586780}
   b{color:#236654}.ERROR{color:#ac202f}.SKIPPED,.WARNING{color:#975000}.REVIEW{color:#2c53a0}
-  </style><header>${full?'전체 검사':'정적 검사'} · ${count}장<h1>${esc(id)}</h1>
+  </style><header>${full?'전체 검사':'정적 검사'} · ${count}장<h1>${esc(id)} · ${esc(data.mode)} · ${esc(data.status)}</h1>
   <p>${Object.entries(tally).map(([k,n])=>'<b class="'+k+'">'+k+' '+n+'</b>').join('　')}</p></header>
   <section><ul>${rows(issues.filter(x=>!x.page||x.page>count))}</ul></section><main>${cards.join('')}</main></html>`;
   writeFileSync(resolve(out,'report.html'),html);

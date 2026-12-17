@@ -13,3 +13,6 @@ sources/*
 *.pptx
 *.pdf
 .DS_Store
+# Approval snapshots and generated release receipts are local even for examples.
+sources/*/approvals/
+sources/*/releases/

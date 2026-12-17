@@ -1,4 +1,4 @@
-export function inspect() {
+export async function inspect() {
   const root = document.querySelector('[data-osd-preview]')
   const boxes = []
   const rect = r => ({x:r.x,y:r.y,w:r.width,h:r.height})
@@ -27,7 +27,66 @@ export function inspect() {
   }
   for (const el of root.querySelectorAll('.katex-error, merror'))
     boxes.push({...rect(el.getBoundingClientRect()),math:true,label:el.textContent.slice(0,36)})
-  return {text:root.innerText,boxes,fonts:[...document.fonts].filter(f=>f.status==='error').map(f=>f.family)}
+  const visible = el => el && !el.closest('[aria-hidden=true]') &&
+    el.checkVisibility({opacityProperty:true,visibilityProperty:true}) && el.getClientRects().length &&
+    el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0
+  const all = (parent,selector) => [...parent.querySelectorAll(selector)].filter(visible)
+  const frames = all(root,'[data-harness-slide-id]')
+  const frame = frames[0] || root
+  const data = frame.dataset
+  const titles = all(frame,'[data-harness-title]')
+  const blocks = []
+  for (const el of all(frame,'[data-harness-block-id]')) {
+    const {harnessBlockId:id,harnessBlockType:type,harnessAssetId:assetId} = el.dataset
+    const block = {id,type,text:el.innerText,...rect(el.getBoundingClientRect())}
+    for (const key of ['intro','content','source','unit']) {
+      const fields = all(el,'[data-harness-'+key+']')
+      if (fields.length===1) block[key==='content'?'text':key] = fields[0].innerText
+    }
+    if (type==='text') block.emphasis = all(el,'strong,em,[data-harness-emphasis]').map(node=>node.innerText)
+    const tables = el.matches('table') ? [el] : all(el,'table')
+    if (tables.length===1) block.rows = [...tables[0].rows].filter(visible)
+      .map(row=>[...row.cells].filter(visible).map(cell=>cell.innerText))
+    const captions = all(el,'[data-harness-caption],figcaption,caption')
+    if (captions.length===1) block.caption = captions[0].innerText
+    const images = el.matches('img') ? [el] : all(el,'img')
+    if (images.length===1) {
+      const img = images[0]
+      block.alt = img.getAttribute('alt')
+      block.assetId = assetId ?? img.dataset.harnessAssetId
+      block.broken = !img.naturalWidth
+      try {
+        const url = new URL(img.currentSrc)
+        if (!block.broken && (url.protocol==='data:' || url.origin===location.origin)) {
+          const response = await fetch(url,{cache:'force-cache',redirect:'error',signal:AbortSignal.timeout(4000)})
+          if (response.ok) {
+            const digest = await crypto.subtle.digest('SHA-256',await response.arrayBuffer())
+            block.sha256 = Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+          }
+        }
+      } catch { /* Missing digest is reported by the consistency checker. */ }
+    }
+    blocks.push(block)
+  }
+  const unmapped = []
+  if (frames.length) {
+    const walker = document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      const parent = node.parentElement
+      if (node.textContent.trim() && visible(parent) &&
+        !parent.closest('[data-harness-title],[data-harness-block-id],[data-harness-chrome],script,style'))
+        unmapped.push(node.textContent.trim())
+    }
+  }
+  const evidence = frames.length || blocks.length ? {
+    unmappedText:unmapped.join(' '),frameCount:frames.length,slideId:data.harnessSlideId,
+    title:titles.length===1 ? titles[0].innerText : undefined,
+    layout:{type:data.harnessLayout,direction:data.harnessDirection,
+      ratio:data.harnessRatio?.trim() ? Number(data.harnessRatio) : undefined},
+    blocks
+  } : {}
+  return {...evidence,text:root.innerText,boxes,fonts:[...document.fonts].filter(f=>f.status==='error').map(f=>f.family)}
 }
 
 export function check(boxes, weekly) {

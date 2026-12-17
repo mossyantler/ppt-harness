@@ -19,18 +19,18 @@ function inspect(input) {
   });
 }
 
-export async function checkExports(id, count, pages, outDir) {
+export async function checkExports(id, count, pages, outDir, {output='output',formats=['pdf','pptx']}={}) {
   const issues = [];
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(id) || !Number.isInteger(count) || count < 1)
     return [{ level: 'ERROR', code: 'export.input', message: '덱 ID와 예상 장 수를 확인하세요.' }];
   try {
-    const dir = resolve('output', id);
+    const dir = resolve(output, id);
     const entries = await readdir(dir, { withFileTypes: true }).catch(error => {
       if (error.code === 'ENOENT') return [];
       throw error;
     });
     const files = {};
-    for (const ext of ['pdf', 'pptx']) {
+    for (const ext of formats) {
       const candidates = entries.filter(e => e.isFile() && !e.name.startsWith('~$') &&
         e.name.toLowerCase().endsWith('.' + ext));
       const versions = await Promise.all(candidates.map(async e => {
