@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.artifacts/
+.env*
+*.log
+__pycache__/
+output/
+/assets/
+slides/*
+!slides/weekly-2026-w49/
+sources/*
+!sources/weekly-2026-w51/
+*.pptx
+*.pdf
+.DS_Store

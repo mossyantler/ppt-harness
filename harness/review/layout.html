@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>발표 배치 검토</title>
+<style>
+@font-face{font-family:P;src:url(data:font/woff2;base64,FONTDATA)}
+
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:#edf0f4;color:#19283d;font:15px P,sans-serif}
+header,.row,nav,footer{display:flex;align-items:center;gap:10px}
+header{padding:15px 24px;border-bottom:1px solid #dce1e9;background:white}
+header b{font-size:18px}
+small,#msg,.hint{font-size:13px;color:#57697f;line-height:1.55}
+.push{margin-left:auto}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid #ced6df;border-radius:7px;padding:9px 11px;background:white}
+button,select{cursor:pointer}
+button:hover{border-color:#133d73}
+button:disabled{opacity:.4;cursor:default}
+button.primary,.active{background:#133d73;color:white}
+main{display:grid;grid-template-columns:clamp(330px,29vw,445px) 1fr;min-height:calc(100vh - 70px)}
+aside{background:#fff;padding:22px;border-right:1px solid #dce1e9}
+section{min-width:0;padding:24px 3vw}
+label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+input:not([type=checkbox]),textarea,select{width:100%;line-height:1.45}
+textarea{resize:vertical;display:block}
+input:focus,textarea:focus,select:focus{outline:2px solid #85afd9}
+#pick{font-weight:600}
+#evidence{background:white;border:1px solid #d5dae1;border-radius:9px;padding:15px 18px;line-height:1.6;overflow-wrap:anywhere}
+#evidence summary{cursor:pointer;font-weight:650;color:#133d73}
+#evidence dl{display:grid;grid-template-columns:minmax(70px,15%) 1fr;gap:9px 14px;margin-bottom:0}
+#evidence dt{color:#536783;font-weight:600}
+#evidence dd{margin:0}
+#mismatch{color:#a23a14;font-weight:600}
+nav{overflow:auto;padding:6px 0 14px}
+nav button{white-space:nowrap;flex:1;font-size:14px}
+nav .off{text-decoration:line-through;opacity:.62}
+#paper{aspect-ratio:16/9;background:white;position:relative;overflow:hidden;box-shadow:0 3px 14px #23345218;margin:10px 0 18px}
+#slide{position:absolute;width:1920px;height:1080px;transform-origin:top left;padding:78px 120px 55px;color:#333b48;display:flex;flex-direction:column;gap:32px;word-break:keep-all;overflow-wrap:anywhere}
+#slide .row,footer{font-size:28px;color:#5b6472;justify-content:space-between;border-bottom:2px solid #d5dae1;padding-bottom:23px}
+#slide b{color:#133d73}
+footer{border:0;border-top:2px solid #d5dae1;padding:22px 0 0}
+h1,h2,p{margin:0}
+h1{font-size:64px;letter-spacing:-.02em;color:#14181f;line-height:1.2}
+h1.paperTitle{font-size:54px}
+#lead{font-size:34px;margin-top:14px;color:#5b6472}
+#body{flex:1;min-height:0;display:grid;gap:48px;align-items:stretch}
+#body img{width:100%;height:100%;min-height:0;object-fit:contain;min-width:0}
+#text{display:flex;flex-direction:column;justify-content:center;min-height:0;min-width:0;gap:24px;font-size:38px;line-height:1.45}
+#text div{display:flex;gap:24px;align-items:baseline;border-top:2px solid #d5dae1;padding-top:20px}
+#text b{font-size:30px}
+#text span{min-width:0}
+#body.comparison #text{flex-direction:row}
+#body.comparison #text div{flex:1}
+#body.table #text span{flex:1;text-align:right}
+#body.table #text span:first-child{text-align:left}
+#body.wide{grid-template-rows:minmax(0,1fr) auto;gap:20px}
+#body.wide #text{flex-direction:row;align-items:flex-start;font-size:35px;min-height:auto}
+#body.wide #text div{flex:1}
+#slide.cover{background:#133d73;color:white;padding:110px 144px}
+#slide.cover :is(h1,b,#lead,footer,.row){color:white;border-color:#8fb0dd}
+#slide.cover h1{font-size:120px;margin-top:180px}
+#slide.cover #lead{font-size:56px;line-height:1.35}
+#slide.cover #text div{border:0}
+#slide.cover #text b{display:none}
+#slide.cover #body{display:flex}
+#slide.cover #text{justify-content:flex-start}
+#warn{color:#a13e1c;font-weight:600}
+#inc{accent-color:#133d73}
+#reason{border-left:3px solid #749bc1;padding:2px 15px;line-height:1.6;margin:20px 0;color:#394d67}
+#note{background:#f8fafc}
+#tag{background:#eaf1fa;color:#133d73;padding:5px 9px;border-radius:5px;font-weight:600}
+#edit{padding-bottom:16px;border-bottom:1px solid #e2e6ec}
+#edit button{flex:1;padding:7px;font-size:13px}
+#msg{max-width:240px}
+details{margin-top:20px}
+summary{cursor:pointer}
+ @media(max-width:850px){main{display:flex;flex-direction:column}
+section{order:-1;position:sticky;top:0;background:#edf0f4;z-index:2;padding:8px 12px}
+#reason,header small{display:none}
+header{flex-wrap:wrap;padding:10px}
+nav{padding-bottom:4px}
+#paper{max-height:45vh;margin:4px auto;width:min(100%,80vh)}
+}
+
+</style>
+<header>
+<span id="tag">
+</span>
+<b>발표 배치 검토</b>
+<small>PPT Harness</small>
+<span class="push" id="msg">
+</span>
+<button id="json">기획안 저장</button>
+<button id="html" class="primary">편집본 HTML 저장</button>
+</header>
+<main>
+<aside>
+<div id="previews"></div>
+<select id="pick" aria-label="장 선택">
+</select>
+<div class="row" id="edit">
+<label>
+<input type="checkbox" id="inc"> 발표에 포함</label>
+<button id="up">앞으로</button>
+<button id="down">뒤로</button>
+<button id="add">장 추가</button>
+</div>
+<label for="title">제목</label>
+<input id="title">
+<label for="intro">핵심 메시지</label>
+<textarea id="intro" rows="2">
+</textarea>
+<label for="lines">본문 · 한 줄에 한 항목</label>
+<textarea id="lines" rows="5">
+</textarea>
+<label for="mode">배치 방식</label>
+<div id="choices" hidden></div>
+<select id="mode">
+<option value="left">그림 왼쪽 · 설명 오른쪽</option>
+<option value="right">설명 왼쪽 · 그림 오른쪽</option>
+<option value="wide">전폭 그림 · 아래 설명</option>
+<option value="text">본문 중심</option>
+<option value="comparison">두 항목 비교</option>
+<option value="table">표 (탭으로 열 구분)</option>
+<option value="cover">남색 표지</option>
+</select>
+<div id="media">
+<label for="fig">그림</label>
+<select id="fig">
+</select>
+<label for="ratio" id="pct">
+</label>
+<input type="range" min="35" max="80" id="ratio">
+</div>
+<label for="note">검토 메모 · 발표 화면에 표시되지 않음</label>
+<textarea id="note" rows="2">
+</textarea>
+<details>
+<summary>공통 정보와 편집 방법</summary>
+<label for="week">주차와 발표일</label>
+<input id="week">
+<p class="hint">수정 사항은 이 브라우저에 저장됩니다. 편집본 HTML은 그림을 포함해 다시 편집할 수 있고, 기획안은 검토 메모와 제외한 장을 담은 JSON입니다. 다음 작업에 반영하려면 기획안을 대화에 첨부하세요. 표지와 활동 요약은 1·2장에 고정됩니다. 저장해도 승인 상태는 바뀌지 않습니다.</p>
+<button id="reset">이 파일을 처음 열었을 때로 복원</button>
+</details>
+</aside>
+<section>
+<nav id="tabs">
+</nav>
+<div class="row">
+<strong id="counter">
+</strong>
+<small id="state">
+</small>
+<span class="push">
+</span>
+<button id="prev">이전</button>
+<button id="next">다음</button>
+</div>
+<div id="paper">
+<article id="slide">
+<div class="row">
+<b>Flow Physics & Informatics Lab</b>
+<span id="date">
+</span>
+</div>
+<div>
+<h1 id="heading">
+</h1>
+<p id="lead">
+</p>
+</div>
+<div id="body">
+<img id="pic" alt="연구 그림">
+<div id="text">
+</div>
+</div>
+<footer>
+<span id="topic">
+</span>
+<span id="page">
+</span>
+</footer>
+</article>
+</div>
+<div class="row">
+<small>16:9 · Weekly · 배치 시안</small>
+<span class="push" id="warn">
+</span>
+</div>
+<p id="reason">
+</p>
+<details id="evidence" hidden open>
+<summary id="citation"></summary>
+<p id="mismatch" hidden></p>
+<dl id="proof"></dl>
+</details>
+</section>
+</main>
+<script type="application/json" id="seed">SEEDDATA</script>
+<script>
+const $=id=>document.getElementById(id), assets=ASSETDATA;
+const seed=JSON.parse($('seed').textContent),key='demo-'+seed.version+location.pathname;
+$('tag').textContent=seed.deck;
+for(const link of seed.links??[]){
+ const a=document.createElement('a');
+ a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';
+ a.textContent='Presenton '+link.label+' 열기 ';
+ $('previews').append(a);
+}
+document.title=seed.deck+' · 발표 배치 검토';
+let d=structuredClone(seed);
+try{
+ const saved=JSON.parse(localStorage.getItem(key));
+ if(saved?.reviewHash===seed.reviewHash&&saved.pages.every(p=>p.slideId))d=saved;
+}catch{}
+const current=()=>d.pages[d.i],fields=['title','intro','lines','mode','fig','ratio','note'];
+for(const option of $('mode').options){
+ if(['left','right','wide'].includes(option.value)&&!Object.keys(assets).length) option.disabled=true;
+}
+Object.keys(assets).forEach(x=>$('fig').add(new Option(x,x)));
+function save(){try{localStorage.setItem(key,JSON.stringify(d));
+$('msg').textContent='브라우저에 저장됨'}catch{$('msg').textContent='편집본을 파일로 저장하세요'}}
+function go(i){d.i=i;
+load();
+save()}
+function load(){
+const p=current();
+const choices=$('choices');
+choices.replaceChildren();
+choices.hidden=!p.options?.length;
+for(const opt of p.options??[]){
+ const b=document.createElement('button');
+ b.textContent=opt.label;
+ b.onclick=()=>{p.mode=opt.mode;p.ratio=opt.ratio;load();save()};
+ choices.append(b);
+}
+fields.forEach(x=>$(x).value=p[x]);
+$('week').value=d.week;
+$('inc').checked=p.inc;
+$('tabs').replaceChildren();
+$('pick').replaceChildren();
+d.pages.forEach((s,i)=>{const b=document.createElement('button');
+b.textContent=(i+1)+' '+s.short;
+b.className=(d.i===i?'active ':'')+(s.inc?'':'off');
+b.onclick=()=>go(i);
+$('tabs').append(b);
+$('pick').add(new Option((i+1)+'. '+s.title,i))});
+$('pick').value=d.i;
+$('up').disabled=$('prev').disabled=!d.i;
+$('down').disabled=$('next').disabled=d.i===d.pages.length-1;
+$('inc').disabled=d.i<2;
+$('up').disabled=d.i<3;
+$('down').disabled=d.i<2||d.i===d.pages.length-1;
+for(const option of $('mode').options){
+ if(option.value==='cover')option.disabled=d.i!==0;
+ if(['table','comparison'].includes(option.value))option.disabled=d.i<2;
+}
+$('mode').disabled=d.i===0;
+$('tabs').children[d.i].scrollIntoView({block:'nearest',inline:'nearest'});
+render()
+}
+function showEvidence(p,show){
+const paper=p.paper;
+$('evidence').hidden=!paper;
+$('proof').replaceChildren();
+if(!paper)return;
+const f=paper.figure;
+$('citation').textContent=paper.name+' / '+(f?f.id.toUpperCase()+' / '+f.page:'내용 근거');
+const wrong=show!==Boolean(f)||(show&&p.fig!==f.file);
+$('mismatch').hidden=!wrong&&p.lines===paper.lines&&p.title===paper.title;
+$('mismatch').textContent=wrong?'그림을 변경했습니다. 기존 그림의 근거를 다시 확인하세요.':'문안이 변경되었습니다. 아래의 원래 근거와 대조하세요.';
+function row(label,value){
+const dt=document.createElement('dt'),dd=document.createElement('dd');
+dt.textContent=label;dd.textContent=value;$('proof').append(dt,dd)
+}
+row('리뷰 자료',paper.source);
+for(const ref of paper.refs){
+row(ref.choice,ref.label);
+row('내용 근거',ref.evidence);
+row('선별 이유',ref.reason)
+}
+if(f&&!wrong)for(const [k,label] of Object.entries({
+caption:'원문 캡션 요지',evidence:'본문 근거',reason:'그림 선정 이유',conditions:'실험 조건',
+comparison:'비교 대상',reading:'그림 읽기',result:'결과',limits:'해석 범위',quality:'이미지 품질'
+}))row(label,f[k])
+}
+function render(){
+const p=current(),list=d.pages.filter(x=>x.inc),m=p.mode,show=['left','right','wide'].includes(m);
+showEvidence(p,show);
+$('slide').className=m;
+$('media').hidden=!show;
+$('ratio').hidden=$('pct').hidden=m==='wide';
+$('pct').textContent='그림 너비 '+p.ratio+'%';
+$('heading').textContent=p.title;
+$('heading').classList.toggle('paperTitle',Boolean(p.paper)&&p.title.length>70);
+$('lead').textContent=p.intro;
+$('date').textContent=d.week;
+$('topic').textContent=p.short;
+$('page').textContent=p.inc?(list.indexOf(p)+1)+' / '+list.length:'제외';
+$('pic').hidden=!show;
+if(show)$('pic').src=assets[p.fig];
+$('pic').style.order=m==='right'?1:0;
+$('body').className=m;
+$('body').style.gridTemplateColumns=show&&m!=='wide'?(m==='right'?[100-p.ratio,p.ratio]:[p.ratio,100-p.ratio]).map(n=>n+'fr').join(' '):'1fr';
+$('text').replaceChildren();
+p.lines.split('\n').filter(x=>x.trim()).forEach((x,i)=>{const r=document.createElement('div'),n=document.createElement('b'),v=document.createElement('span');
+n.textContent=String(i+1).padStart(2,'0');
+v.textContent=x;
+if(m==='table')for(const cell of x.split('\t')){
+ const c=document.createElement('span');c.textContent=cell;r.append(c)
+}else r.append(n,v);
+$('text').append(r)});
+$('counter').textContent='검토 '+(d.i+1)+' / '+d.pages.length;
+$('state').textContent=(p.inc?'발표 후보':'제외한 장')+' · '+p.id;
+$('reason').textContent=p.note||'왼쪽 검토 메모에 수정할 점을 남겨 주세요.';
+$('pick').options[d.i].textContent=(d.i+1)+'. '+p.title;
+requestAnimationFrame(fit)
+}
+function fit(){$('slide').style.transform='scale('+$('paper').clientWidth/1920+')';
+const titleLimit=$('heading').classList.contains('paperTitle')?131:95;
+$('warn').textContent=['slide','text','body','heading'].some(x=>$(x).scrollHeight>$(x).clientHeight+2||$(x).scrollWidth>$(x).clientWidth+2)||($('heading').offsetHeight>titleLimit&&current().mode!=='cover')||($('pic').hidden===false&&$('pic').offsetHeight<220)?'분량이나 배치를 확인하세요':''}
+new ResizeObserver(fit).observe($('paper'));
+document.fonts.ready.then(fit);
+fields.forEach(x=>$(x).oninput=()=>{current()[x]=$(x).value;
+render();
+save()});
+$('week').oninput=()=>{d.week=$('week').value;
+render();
+save()};
+$('inc').onchange=()=>{current().inc=$('inc').checked;
+load();
+save()};
+$('pick').onchange=()=>go(+$('pick').value);
+for(const [id,n] of [['prev',-1],['next',1],['up',-1],['down',1]])$(id).onclick=()=>{const i=d.i+n;
+if(['up','down'].includes(id))d.pages.splice(i,0,...d.pages.splice(d.i,1));
+go(i)};
+$('add').onclick=()=>{const at=Math.max(2,d.i+1);
+d.pages.splice(at,0,{...current(),slideId:crypto.randomUUID(),options:undefined,paper:undefined,id:'-',short:'새 장',title:'새 장',intro:'',lines:'',note:'',inc:true,mode:'text'});
+go(at)};
+$('reset').onclick=()=>{if(confirm('이 파일의 초기 상태로 복원할까요?')){d=structuredClone(seed);
+go(d.i)}};
+function download(name,data,type){const a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([data],{type}));
+a.download=seed.deck+'-'+name;
+a.click();
+setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+$('json').onclick=()=>download('기획안.json',JSON.stringify(d,null,2),'application/json');
+$('html').onclick=()=>{const raw=JSON.stringify({...d,version:Date.now()}).replaceAll('<','\\u003c');
+download('배치검토.html','<!doctype html>'+source.replace('SEED'+'DATA',()=>raw),'text/html')};
+const source=document.documentElement.outerHTML.replace($('seed').outerHTML,()=>'<script type="application/json" id="seed">SEED'+'DATA</scr'+'ipt>');
+load()
+</script>
+</html>
