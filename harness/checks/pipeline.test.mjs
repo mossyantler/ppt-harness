@@ -143,12 +143,12 @@ test('static report with edited mode and missing confirmation cannot authorize r
   await assert.rejects(run(cfg,{command:'release',id,v:{}}));
   assert.ok(!existsSync(join(plan.dir,'releases')));
 });
-test('status and diff are read only, local compare works without Docker',async t=>{
+test('status and diff are read only, local compare retains the review hash',async t=>{
   const {cfg,plan}=setup(t),before=readdirSync(cfg.root,{recursive:true});
   for(const command of ['status','diff'])await run(cfg,{id,command,v:{}});
   assert.deepEqual(readdirSync(cfg.root,{recursive:true}),before);
-  const result=await compare(plan,false);
-  assert.deepEqual(result.links,[]);
+  const result=compare(plan);
+  assert.equal(readEdit(result).reviewHash,plan.hash);
   assert.equal(readEdit(result).deck,id);
 });
 test('diff reports slide order, values, notes, layout and design separately',t=>{

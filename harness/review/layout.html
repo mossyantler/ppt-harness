@@ -97,7 +97,6 @@ nav{padding-bottom:4px}
 </header>
 <main>
 <aside>
-<div id="previews"></div>
 <select id="pick" aria-label="장 선택">
 </select>
 <div class="row" id="edit">
@@ -210,12 +209,6 @@ const $=id=>document.getElementById(id), assets=JSON.parse($('assets').textConte
 const source=document.documentElement.outerHTML.replace($('seed').outerHTML,()=>'<script type="application/json" id="seed">SEED'+'DATA</scr'+'ipt>');
 const seed=JSON.parse($('seed').textContent),key='demo-'+seed.version+location.pathname;
 $('tag').textContent=seed.deck;
-for(const link of seed.links??[]){
- const a=document.createElement('a');
- a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';
- a.textContent='Presenton '+link.label+' 열기 ';
- $('previews').append(a);
-}
 document.title=seed.deck+' · 발표 배치 검토';
 let d=structuredClone(seed);
 try{

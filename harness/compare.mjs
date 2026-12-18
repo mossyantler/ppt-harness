@@ -1,8 +1,8 @@
 import { resolve } from 'node:path';
-import { savePlan, modes, json } from './planning/data.mjs';
+import { savePlan, modes } from './planning/data.mjs';
 import { writeReview } from './review/layout.mjs';
 
-export async function compare(plan,presenton){
+export function compare(plan){
   const id=plan.spec.deckId;
   savePlan(plan);
   const {layout,out,hash}=plan;
@@ -19,27 +19,5 @@ export async function compare(plan,presenton){
     }));
   }
   const dest=resolve(out,'compare');
-  const links=[];
-  let skipped;
-  if(presenton)try{
-    const {probe,createPreview}=await import('./adapters/presenton/index.mjs');
-    const status=await probe();
-    if(!status.available) throw Error(status.message);
-    for(const [i,label] of ['A','B'].entries()){
-      const input=layout.pages.map((p,index)=>({
-        title:p.title, lines:[p.intro,p.lines].filter(Boolean).join('\n'),
-        mode:p.options?.[i+1].mode??(!layout.generic&&index===1?'summary':p.mode), ratio:p.ratio,
-        image:modes.includes(p.mode)?layout.assets[p.fig]:''
-      }));
-      const url=new URL(await createPreview(id+' '+label,input));
-      if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||!['http:','https:'].includes(url.protocol)) throw Error('로컬 편집 URL이 아닙니다.');
-      links.push({label,url:url.href});
-
-    }
-  }catch(e){
-    skipped=e.message;
-  }
-  const html=writeReview({...layout,links},hash,dest);
-  json(resolve(dest,'links.json'),{hash,links});
-  return {html,links,skipped};
+  return {html:writeReview(layout,hash,dest)};
 }

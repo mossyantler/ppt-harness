@@ -1,6 +1,6 @@
 # PPT Harness
 
-발표 기획, HTML 검토, 사용자 승인과 [open-slide](https://github.com/open-slide/open-slide) 결과물 검증을 연결한다. [Presenton](integrations/presenton/README.md)은 선택적으로 로컬 시안을 비교할 때 사용한다. 일반 발표와 주간 보고를 별도의 프로필로 관리한다.
+발표 기획, HTML 검토, 사용자 승인과 [open-slide](https://github.com/open-slide/open-slide) 결과물 검증을 연결한다. 레이아웃 후보는 로컬 HTML에서 비교하고 편집한다. 일반 발표와 주간 보고를 별도의 프로필로 관리한다.
 
 ## 시작하기
 
@@ -49,7 +49,7 @@ node harness/cli.mjs validate generic-basic --mode review
 ```powershell
 node harness/doctor.mjs
 node harness/plan.mjs weekly-2026-w51
-node harness/preview.mjs weekly-2026-w51 --presenton
+node harness/preview.mjs weekly-2026-w51 --local
 node harness/validate.mjs --all
 node harness/validate.mjs weekly-2026-w49 --full
 node --test harness/checks/*.test.mjs

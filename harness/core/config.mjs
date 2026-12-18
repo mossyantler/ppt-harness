@@ -12,16 +12,14 @@ function keys(object,allowed){
 export function config(dir=root){
   dir=resolve(dir);
   const file=inside(dir,'harness.config.json'), raw=existsSync(file)?load(file):{};
-  keys(raw,['schemaVersion','defaultProfile','paths','validation','renderer','preview','exclude']);
+  keys(raw,['schemaVersion','defaultProfile','paths','validation','renderer','exclude']);
   keys(raw.paths??{},Object.keys(defaults));
   keys(raw.validation??{},['defaultMode']);
   keys(raw.renderer??{},['name']);
-  keys(raw.preview??{},['provider','enabled']);
   keys(raw.exclude??{},Object.keys(raw.exclude??{}));
   const mode=raw.validation?.defaultMode??'draft';
   if(!modes.includes(mode)||!profiles.has(raw.defaultProfile??'generic')||
     (raw.schemaVersion??'1.0')!=='1.0'||(raw.renderer?.name??'open-slide')!=='open-slide'||
-    (raw.preview?.provider??'presenton')!=='presenton'||typeof(raw.preview?.enabled??false)!=='boolean'||
     Object.values(raw.exclude??{}).some(x=>typeof x!=='string'||!x.trim()))throw Error('지원하지 않는 하네스 설정입니다.');
   const paths={};
   for(const [key,value] of Object.entries({...defaults,...raw.paths})){
@@ -31,5 +29,5 @@ export function config(dir=root){
     if(Object.values(paths).some(p=>{const a=(path+sep).toLowerCase(),b=(p+sep).toLowerCase();return a.startsWith(b)||b.startsWith(a)}))throw Error('프로젝트 경로가 중복됩니다.');
     paths[key]=path;
   }
-  return {root:dir,...paths,mode,defaultProfile:raw.defaultProfile??'generic',exclude:raw.exclude??{},presenton:raw.preview?.enabled??false};
+  return {root:dir,...paths,mode,defaultProfile:raw.defaultProfile??'generic',exclude:raw.exclude??{}};
 }

@@ -14,7 +14,7 @@ import {validate} from './core/pipeline.mjs';
 import {profiles} from './profiles/registry.mjs';
 
 const options={
-  init:['profile','title'],plan:['profile','apply','import'],preview:['profile','presenton','local'],
+  init:['profile','title'],plan:['profile','apply','import'],preview:['profile','local'],
   approve:['confirm'],status:[],diff:[],doctor:[],report:['full'],
   validate:['all','profile','mode','full','formats'],release:['confirm']
 };
@@ -23,9 +23,9 @@ function parse(argv){
   if(!Object.hasOwn(options,command))throw Error('사용법 node harness/cli.mjs '+Object.keys(options).join('|')+' <id> [--json]');
   const allowed=['json',...options[command]];
   const {positionals,values:v}=parseArgs({args,allowPositionals:true,options:Object.fromEntries(allowed.map(k=>[k,{
-    type:['json','all','full','local','presenton'].includes(k)?'boolean':'string'
+    type:['json','all','full','local'].includes(k)?'boolean':'string'
   }]))});
-  if(positionals.length!==(command==='doctor'||v.all?0:1)||v.apply&&v.import||v.presenton&&v.local)throw Error('명령 인수를 확인하세요.');
+  if(positionals.length!==(command==='doctor'||v.all?0:1)||v.apply&&v.import)throw Error('명령 인수를 확인하세요.');
   if((v.profile!==undefined&&!profiles.has(v.profile))||(v.mode!==undefined&&!modes.includes(v.mode)))throw Error('프로필이나 검사 모드를 확인하세요.');
   const id=v.all?'--all':positionals[0];
   if(!v.all&&command!=='doctor')assertId(id);
@@ -51,8 +51,7 @@ export async function run(cfg,{command,id,v,formats}){
   const plan=readPlan(id,cfg,v.profile);
   if(command==='plan')return v.apply||v.import?importEdit(cfg,plan,v.apply??v.import,Boolean(v.apply)):review(plan);
   if(command==='preview'){
-    const result=await compare(plan,!v.local&&(v.presenton||cfg.presenton));
-    return {...result,exitCode:result.skipped?3:0};
+    return {...compare(plan),exitCode:0};
   }
   if(command==='approve'){
     const record=approve(plan,v.confirm);
